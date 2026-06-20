@@ -1,0 +1,358 @@
+---
+title: "Manifold Learning"
+format: beamer
+execute: 
+  echo: true
+wrap: auto
+---
+
+# Libraries we need
+
+A big shoutout to the scikit-learn team, most of the code examples in these slides are sourced directly from their excellent documentation.
+
+```{python}
+import matplotlib.pyplot as plt
+
+import mpl_toolkits.mplot3d  # noqa: F401
+from matplotlib.ticker import *
+
+from sklearn.manifold import *
+from sklearn.datasets import make_s_curve
+``` 
+
+# Generate the S shaped manifold
+
+```{python}
+n_samples = 300
+S_points, S_color = make_s_curve(n_samples,
+ random_state=0, noise = 0.02)
+```
+
+# Add some salt!
+
+```{python}
+S_points = S_points + 10
+```
+
+![](image/later.jpg)
+
+# Some useful functions 
+
+```{python}
+def plot_3d(points, points_color, title):
+    x, y, z = points.T
+
+    fig, ax = plt.subplots(
+        figsize=(6, 6),facecolor="white",
+        tight_layout=True,
+        subplot_kw={"projection": "3d"},)
+    fig.suptitle(title, size=16)
+    col = ax.scatter(x, y, z,
+     c=points_color, alpha=0.8)
+    ax.view_init(azim=-60, elev=9)
+    ax.xaxis.set_major_locator(MultipleLocator(1))
+    ax.yaxis.set_major_locator(MultipleLocator(1))
+    ax.zaxis.set_major_locator(MultipleLocator(1))
+
+    fig.colorbar(col, ax=ax, orientation="horizontal")
+    plt.show()
+```
+
+# Some useful functions 
+
+```{python}
+def plot_2d(points, points_color, title):
+    fig, ax = plt.subplots(figsize=(3, 3),
+     facecolor="white",
+     constrained_layout=True)
+    fig.suptitle(title, size=16)
+    add_2d_scatter(ax, points, points_color)
+    plt.show()
+
+```
+
+# Some useful functions 
+
+```{python}
+def add_2d_scatter(ax, points, points_color, title=None):
+    x, y = points.T
+    ax.scatter(x, y, c=points_color,
+     s=50, alpha=0.8)
+    ax.set_title(title)
+    #ax.xaxis.set_major_formatter(NullFormatter())
+    #ax.yaxis.set_major_formatter(NullFormatter())
+```
+
+# plotting the S shaped manifold
+```{python}
+plot_3d(S_points, S_color, "Original S-curve samples")
+```
+
+# PCA
+
+```{python}
+n_neighbors = 12
+n_components = 2
+from sklearn.decomposition import PCA
+pca = PCA(n_components=n_components)
+S_pca = pca.fit_transform(S_points)
+```
+
+# PCA
+
+```{python}
+plot_2d(S_pca, S_color, "PCA")
+```
+
+# PCA
+
+Can PCA **always** capture nonlinear patterns!?
+
+# PCA
+
+![](image/NO.png)
+
+# PCA
+
+```{python}
+S_points[:,1] = S_points[:,1]*2
+```
+
+
+# PCA
+
+```{python}
+plot_3d(S_points, S_color, "Stretched S-curve samples")
+```
+
+# PCA
+
+```{python}
+pca = PCA(n_components=n_components)
+S_pca = pca.fit_transform(S_points)
+```
+
+# PCA
+
+```{python}
+plot_2d(S_pca, S_color, "PCA")
+```
+
+# PCA
+
+![](image/pca.jpeg)
+
+# Isomap
+
+```{python}
+isomap = Isomap(n_neighbors=n_neighbors,
+ n_components=n_components)
+S_isomap = isomap.fit_transform(S_points)
+```
+
+# Isomap
+
+```{python}
+plot_2d(S_isomap, S_color, "Isomap Embedding")
+```
+
+
+# You Entered the Manifold Learning Zone! Please Fasten Your Seat Belts!
+
+# You Entered the Manifold Learning Zone! Please Fasten Your Seat Belts!
+
+Isomap's honest reaction to PCA:
+
+![](image/abdelah.png)
+
+
+# Standard LLE
+
+```{python}
+params = {
+    "n_neighbors": n_neighbors,
+    "n_components": n_components,
+    "eigen_solver": "auto",
+    "random_state": 0,
+}
+lle_standard = LocallyLinearEmbedding(method="standard",
+ **params)
+S_standard = lle_standard.fit_transform(S_points)
+```
+
+# Standard LLE
+
+```{python}
+plot_2d(S_standard, S_color, "Standard Locally Linear Embedding")
+```
+
+# Modified LLE
+
+```{python}
+lle_mod = LocallyLinearEmbedding(method="modified",
+ **params)
+S_mod = lle_mod.fit_transform(S_points)
+```
+
+# Modified LLE
+
+```{python}
+plot_2d(S_mod, S_color, "Modified Locally Linear Embedding")
+```
+
+# Laplacian Eigenmaps
+
+An excerpt from sci-kit learn documents:
+
+![](image/spect.png)
+
+# Laplacian Eigenmaps
+
+```{python}
+spectral = SpectralEmbedding(
+    n_components=n_components,
+    n_neighbors=n_neighbors,
+    random_state=42
+)
+S_spectral = spectral.fit_transform(S_points)
+```
+
+# Laplacian Eigenmaps
+
+```{python}
+plot_2d(S_spectral, S_color, "Spectral Embedding")
+```
+
+# Hessian Eigenmaps
+
+```{python}
+lle_hessian = LocallyLinearEmbedding(method="hessian",
+ **params)
+S_hessian = lle_hessian.fit_transform(S_points)
+```
+
+# Hessian Eigenmaps
+
+```{python}
+plot_2d(S_hessian, S_color, "Hessian Eigenmap")
+```
+
+# Hessian Eigenmaps
+
+Let's see the effect of `n_neighbors`
+
+```{python}
+params_low = {
+    "n_neighbors": 6,
+    "n_components": n_components,
+    "eigen_solver": "auto",
+    "random_state": 0,
+}
+lle_hessian = LocallyLinearEmbedding(method="hessian",
+ **params_low)
+S_hessian = lle_hessian.fit_transform(S_points)
+```
+
+# Hessian Eigenmaps
+
+```{python}
+plot_2d(S_hessian, S_color, "Hessian Eigenmap")
+```
+
+# Hessian Eigenmaps
+
+Let's see the effect of `n_neighbors`
+
+```{python}
+params_high = {
+    "n_neighbors": 40,
+    "n_components": n_components,
+    "eigen_solver": "auto",
+    "random_state": 0,
+}
+lle_hessian = LocallyLinearEmbedding(method="hessian",
+ **params_high)
+S_hessian = lle_hessian.fit_transform(S_points)
+```
+
+# Hessian Eigenmaps
+
+```{python}
+plot_2d(S_hessian, S_color, "Hessian Eigenmap")
+```
+
+# MDS
+
+```{python}
+md_scaling = MDS(
+    n_components=n_components,max_iter=5,
+    n_init=1,random_state=0,init="classical_mds",
+    normalized_stress=False,
+)
+S_scaling_metric = md_scaling.fit_transform(S_points)
+
+md_scaling_nonmetric = MDS(
+    n_components=n_components,max_iter=5,
+    n_init=1,random_state=0,normalized_stress=False,
+    metric_mds=False,init="classical_mds",
+)
+S_scaling_nonmetric = md_scaling_nonmetric.fit_transform(
+    S_points)
+```
+
+# MDS
+
+```{python}
+md_scaling_classical = ClassicalMDS(
+    n_components=n_components)
+S_scaling_classical = md_scaling_classical.fit_transform(
+    S_points)
+```
+
+# MDS
+
+```{python}
+mds_methods = [
+    ("Metric MDS", S_scaling_metric),
+    ("Non-metric MDS", S_scaling_nonmetric),
+    ("Classical MDS", S_scaling_classical),
+]
+```
+
+# MDS
+
+```{python}
+fig, axs = plt.subplots(nrows=1, ncols=3,
+figsize=(7, 3.5),constrained_layout=True)
+fig.suptitle("Multidimensional scaling", size=16)
+for ax, method in zip(axs.flat, mds_methods):
+    name, points = method
+    add_2d_scatter(ax, points, S_color, name)
+```
+
+# MDS
+
+Why are all the points around zero?
+
+# Kernel PCA
+
+```{python}
+from sklearn.decomposition import KernelPCA
+kpca = KernelPCA(n_components=n_components,
+ kernel = 'rbf')
+S_kpca = kpca.fit_transform(S_points)
+```
+
+# Kernel PCA
+
+```{python}
+plot_2d(S_kpca, S_color, "KPCA")
+```
+
+
+# The End
+
+Thank you for your attention to this matter!
+
+![](image/bing.jpg)
+
